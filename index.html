@@ -715,6 +715,30 @@
         .keno-number.drawn { background-color: #16a34a; color: white; transform: scale(1.08); }
         .keno-number.matched { background: #fff0a6; color: #3b0911; font-weight: 900; box-shadow: 0 0 12px rgba(245, 197, 66, 0.8); }
         .keno-info { text-align: center; margin-bottom: 12px; color: var(--gold-light); font-weight: 700; font-size: 0.92em; }
+
+        /* --- Account, announcements & customer support --- */
+        .support-card {
+            background: linear-gradient(145deg, #4e0f18 0%, #240408 100%);
+            border: 1px solid var(--border-gold); border-radius: 15px;
+            padding: 15px; margin: 12px 0; box-shadow: 0 6px 18px rgba(0,0,0,.3);
+        }
+        .support-card h3 { color: var(--gold-light); margin: 0 0 8px; }
+        .support-muted { color: var(--text-secondary); font-size: .86em; line-height: 1.5; }
+        .support-field { width:100%; padding:12px; margin:7px 0 12px; border-radius:10px;
+            border:1px solid var(--border-color); background:#210307; color:#fff; font:inherit; }
+        .support-ticket { background:#210307; border:1px solid var(--border-color);
+            border-radius:11px; padding:12px; margin:9px 0; overflow-wrap:anywhere; }
+        .support-ticket small { color:var(--text-secondary); }
+        .support-status { display:inline-block; padding:4px 8px; border-radius:20px;
+            background:rgba(245,197,66,.14); color:var(--gold-light); font-size:.75em; font-weight:800; }
+        .support-action-row { display:flex; gap:9px; flex-wrap:wrap; }
+        .support-action-row .btn { flex:1; min-width:120px; }
+        .support-table-wrap { overflow-x:auto; }
+        .support-table-wrap table { min-width:440px; width:100%; border-collapse:collapse; }
+        .support-table-wrap th,.support-table-wrap td { padding:9px 7px; text-align:left;
+            border-bottom:1px solid rgba(245,197,66,.14); font-size:.82em; }
+        .support-table-wrap th { color:var(--gold-light); background:#3b0911; }
+
     </style>
 </head>
 <body>
@@ -745,6 +769,7 @@
                 <p class="auth-error" id="signup-error"></p>
                 <div class="input-group"><label for="signup-email">Email</label><input type="email" id="signup-email" placeholder="Enter your email" required></div>
                 <div class="input-group"><label for="signup-password">Password (min. 6 characters)</label><input type="password" id="signup-password" placeholder="Create a password" required></div>
+                <div class="input-group"><label for="signup-referral">Referral Code (Optional)</label><input type="text" id="signup-referral" placeholder="Enter referral code"></div>
                 <button id="signup-btn" class="btn btn-green" style="width: 100%; padding: 14px;">Create Account</button>
                 <p class="auth-toggle-text">Already have an account? <a href="#" id="show-login">Login</a></p>
             </div>
@@ -763,12 +788,14 @@
             <nav class="sidebar-nav">
                 <a href="#" class="nav-link active" data-page="home-page"><span>🏠</span> Home</a>
                 <a href="#" class="nav-link" data-page="wallet-page"><span>💰</span> My Wallet</a>
+                <a href="#" class="nav-link" data-page="refer-page"><span>🎁</span> Refer & Earn</a>
                 <a href="#" class="nav-link" data-page="leaderboard-page"><span>🏆</span> Leaderboard</a>
                 <a href="#" class="nav-link" data-page="color-trading-page"><span>🎨</span> Color Trading</a>
                 <a href="#" class="nav-link" data-page="mines-game-page"><span>💣</span> Mines</a>
                 <a href="#" class="nav-link" data-page="hotline-page"><span>🎰</span> Hotline</a>
                 <a href="#" class="nav-link" data-page="balloon-page"><span>🎈</span> Balloon</a>
                 <a href="#" class="nav-link" data-page="keno-page"><span>🎟️</span> Keno</a>
+                <a href="#" class="nav-link" data-page="account-support-page"><span>🛟</span> Account & Support</a>
                 <a href="#" id="logout-link"><span>🚪</span> Logout</a>
             </nav>
         </div>
@@ -802,6 +829,17 @@
             </div>
             <h3 style="color:var(--gold-light); font-size:0.95em; text-transform:uppercase; letter-spacing:0.05em;">Transaction History</h3>
             <div class="transaction-history"><table><thead><tr><th>Description</th><th>Amount</th><th>Date</th></tr></thead><tbody id="transaction_history_body"></tbody></table></div>
+        </div>
+
+        <div id="refer-page" class="page">
+            <div class="wallet-summary">
+                <p class="label">Refer & Earn</p>
+                <p style="font-size:1.05em;color:var(--gold-light);font-weight:800;">Invite friends and earn ₹10</p>
+                <p style="color:var(--text-secondary);font-size:.88em;">Your friend gets ₹58 signup bonus. They must make an approved deposit before they can play; after their first approved deposit, you receive ₹10.</p>
+                <div class="input-group"><label>Your Referral Code</label><input id="my-referral-code" readonly value="Loading..."></div>
+                <button id="copy-referral-code" class="btn btn-primary" style="width:100%;">Copy Referral Code</button>
+                <p id="referral-summary" style="color:var(--gold-light);margin-top:14px;">Successful referrals: 0</p>
+            </div>
         </div>
 
         <div id="leaderboard-page" class="page">
@@ -886,6 +924,57 @@
             <button id="keno_draw_btn" class="btn btn-primary" style="width: 100%; padding:14px;">Start Draw</button>
         </div>
 
+
+        <div id="account-support-page" class="page">
+            <h3>👤 Account & Help Center</h3>
+            <div class="support-card">
+                <h3>My Account</h3>
+                <p class="support-muted">Signed in as <strong id="account_email"></strong></p>
+                <p class="support-muted">User ID: <span id="account_uid"></span></p>
+                <button class="btn btn-primary" id="copy_uid_btn" type="button">Copy User ID</button>
+            </div>
+            <div class="support-card">
+                <h3>📢 Latest Announcement</h3>
+                <strong id="announcement_title">No new announcement</strong>
+                <p class="support-muted" id="announcement_message">Updates from the team will appear here.</p>
+                <small class="support-muted" id="announcement_date"></small>
+            </div>
+            <div class="support-card">
+                <h3>🛟 Customer Support</h3>
+                <p class="support-muted" id="support_contact_text">Need help with your account or a transaction? Contact our support team.</p>
+                <button class="btn btn-green" id="contact_support_btn" type="button" style="width:100%;">Contact Support</button>
+                <p class="support-muted" id="support_contact_status"></p>
+            </div>
+            <div class="support-card">
+                <h3>✉️ Create a Support Ticket</h3>
+                <p class="support-muted">Never share your password, OTP, or full bank details in a support message.</p>
+                <label class="support-muted" for="support_subject">Issue type</label>
+                <select class="support-field" id="support_subject">
+                    <option value="Deposit">Deposit issue</option>
+                    <option value="Withdrawal">Withdrawal issue</option>
+                    <option value="Account">Login / account issue</option>
+                    <option value="Game">Game issue</option>
+                    <option value="Other">Other</option>
+                </select>
+                <label class="support-muted" for="support_message">Describe your issue</label>
+                <textarea class="support-field" id="support_message" rows="4" maxlength="1000" placeholder="Write your message (up to 1000 characters)"></textarea>
+                <button class="btn btn-primary" id="submit_support_ticket" type="button" style="width:100%;">Submit Ticket</button>
+                <p class="support-muted" id="support_ticket_status"></p>
+            </div>
+            <div class="support-card">
+                <h3>📋 My Support Tickets</h3>
+                <div id="my_support_tickets"><p class="support-muted">Your submitted tickets will appear here.</p></div>
+            </div>
+            <div class="support-card">
+                <h3>🧾 Deposit & Withdrawal Request Status</h3>
+                <div id="my_request_status"><p class="support-muted">Loading request history...</p></div>
+            </div>
+            <div class="support-card">
+                <h3>🔐 Account Safety & Responsible Play</h3>
+                <p class="support-muted">Keep your password and OTP private. Verify every payment from your own bank or UPI app. Support will never ask you to disclose an OTP or password. Set personal time and spending limits, take breaks, and do not play with money needed for essentials. If play stops feeling under control, stop and seek help.</p>
+            </div>
+        </div>
+
         <!-- DIALOGS -->
         <div id="ct_dialog_overlay" class="ct-dialog-overlay"><div class="ct-dialog win-dialog" style="display:none;"><div class="ct-dialog-header"><div class="ct-icon-badge">🎉</div></div><div class="ct-dialog-content"><h2>Congratulations</h2><div class="ct-lottery-results"><span>Lottery results:</span><span class="result-tag" id="ct_win_dialog_color"></span><span class="result-tag" id="ct_win_dialog_number"></span><span class="result-tag" id="ct_win_dialog_size"></span></div><div class="ct-bonus-ticket"><p>You Won</p><h3 id="ct_win_dialog_bonus"></h3><p class="period-info">Period: WinGo 1 Min <span id="ct_win_dialog_period"></span></p></div></div><button class="dialog-close" onclick="ct_hideDialog()">×</button></div><div class="ct-dialog loss-dialog" style="display:none;"><div class="ct-dialog-header"><div class="ct-icon-badge">😢</div></div><div class="ct-dialog-content"><h2>Better Luck Next Time!</h2><div class="ct-lottery-results"><span>Lottery results:</span><span class="result-tag" id="ct_loss_dialog_color"></span><span class="result-tag" id="ct_loss_dialog_number"></span><span class="result-tag" id="ct_loss_dialog_size"></span></div><div class="ct-bonus-ticket loss-ticket"><p>You Lost</p><h3 id="ct_loss_dialog_amount"></h3><p class="period-info">Period: WinGo 1 Min <span id="ct_loss_dialog_period"></span></p></div></div><button class="dialog-close" onclick="ct_hideDialog()">×</button></div></div>
         <div id="mines_dialog_overlay" class="ct-dialog-overlay"><div class="ct-dialog mines-win-dialog" style="display:none;"><div class="ct-dialog-header"><div class="ct-icon-badge">💎</div></div><div class="ct-dialog-content"><h2>Cashed Out!</h2><div class="ct-bonus-ticket"><p>You Won</p><h3 id="mines_win_dialog_profit"></h3></div><p class="auto-close-info">Good Job!</p></div><button class="dialog-close" onclick="mines_hideDialog()">×</button></div><div class="ct-dialog mines-loss-dialog" style="display:none;"><div class="ct-dialog-header"><div class="ct-icon-badge">💣</div></div><div class="ct-dialog-content"><h2>Boom! Game Over</h2><div class="ct-bonus-ticket loss-ticket"><p>You Lost</p><h3 id="mines_loss_dialog_amount"></h3></div><p class="auto-close-info">Better luck next time!</p></div><button class="dialog-close" onclick="mines_hideDialog()">×</button></div></div>
@@ -965,6 +1054,7 @@
     let activeGameLoop = null, activeInterval = null;
     let currentUserUid = null;
     let currentBalance = 0;
+    let currentHasDeposited = false;
     let db, auth;
     let pendingCtBet = null;
 
@@ -1007,7 +1097,23 @@
     function initializeUserData(uid) {
         currentUserUid = uid;
         const userRef = db.ref('users/' + uid);
-        userRef.once('value', snapshot => { if (!snapshot.exists()) { userRef.set({ balance: 0, email: firebase.auth().currentUser.email }); } });
+        userRef.once('value').then(async snapshot => {
+            if (!snapshot.exists()) {
+                const code = ('UW' + uid.replace(/[^a-z0-9]/gi,'').slice(-8)).toUpperCase();
+                await userRef.set({ balance: 58, welcomeBonus: true, email: firebase.auth().currentUser.email, referralCode: code, hasDeposited: false, createdAt: firebase.database.ServerValue.TIMESTAMP });
+                await userRef.child('transactions').push({ description: 'Welcome Signup Bonus', amount: 58, date: new Date().toLocaleTimeString(), timestamp: firebase.database.ServerValue.TIMESTAMP });
+            } else if (!snapshot.val().referralCode) {
+                await userRef.child('referralCode').set(('UW' + uid.replace(/[^a-z0-9]/gi,'').slice(-8)).toUpperCase());
+            }
+            const data = (await userRef.once('value')).val() || {};
+            const codeEl = document.getElementById('my-referral-code');
+            if (codeEl) codeEl.value = data.referralCode || '';
+            const countEl = document.getElementById('referral-summary');
+            if (countEl) countEl.textContent = 'Successful referrals: ' + (data.referralCount || 0);
+        }).catch(err => console.error('User setup failed:', err));
+
+        userRef.child('hasDeposited').on('value', snap => { currentHasDeposited = snap.val() === true; });
+        userRef.child('referralCount').on('value', snap => { const el = document.getElementById('referral-summary'); if (el) el.textContent = 'Successful referrals: ' + (snap.val() || 0); });
 
         if (!balanceListenerActive) {
             balanceListenerActive = true;
@@ -1066,10 +1172,150 @@
         });
     }
 
+
+    // --- ACCOUNT, ANNOUNCEMENTS & CUSTOMER SUPPORT ---
+    let supportSettingsListenerActive = false, announcementListenerActive = false;
+    let mySupportTicketsListenerActive = false, myRequestStatusListenersActive = false;
+
+    function safeSupportText(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, ch =>
+            ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+
+    function initializeAccountSupport(user) {
+        const emailEl = document.getElementById('account_email');
+        const uidEl = document.getElementById('account_uid');
+        if (emailEl) emailEl.textContent = user.email || '—';
+        if (uidEl) uidEl.textContent = user.uid;
+
+        const copyBtn = document.getElementById('copy_uid_btn');
+        if (copyBtn && !copyBtn.dataset.bound) {
+            copyBtn.dataset.bound = '1';
+            copyBtn.addEventListener('click', async () => {
+                try { await navigator.clipboard.writeText(user.uid); copyBtn.textContent = 'Copied!'; }
+                catch (_) { alert('Could not copy automatically. Please select your User ID.'); }
+                setTimeout(() => copyBtn.textContent = 'Copy User ID', 1800);
+            });
+        }
+
+        const contactBtn = document.getElementById('contact_support_btn');
+        if (contactBtn && !contactBtn.dataset.bound) {
+            contactBtn.dataset.bound = '1';
+            contactBtn.addEventListener('click', async () => {
+                const snap = await db.ref('admin_controls/customer_support').once('value');
+                const settings = snap.val() || {};
+                const url = String(settings.contactUrl || '').trim();
+                if (settings.enabled === false) {
+                    document.getElementById('support_contact_status').textContent = 'Customer support is temporarily unavailable.';
+                    return;
+                }
+                if (!/^https:\/\/[^\s]+$/i.test(url)) {
+                    document.getElementById('support_contact_status').textContent = 'Support contact is not configured yet. Please submit a ticket below.';
+                    return;
+                }
+                window.open(url, '_blank', 'noopener,noreferrer');
+            });
+        }
+
+        const submitBtn = document.getElementById('submit_support_ticket');
+        if (submitBtn && !submitBtn.dataset.bound) {
+            submitBtn.dataset.bound = '1';
+            submitBtn.addEventListener('click', async () => {
+                const subject = document.getElementById('support_subject').value;
+                const message = document.getElementById('support_message').value.trim();
+                const statusEl = document.getElementById('support_ticket_status');
+                if (message.length < 10) { statusEl.textContent = 'Please describe your issue in at least 10 characters.'; return; }
+                if (message.length > 1000) { statusEl.textContent = 'Message is too long.'; return; }
+                submitBtn.disabled = true; statusEl.textContent = 'Submitting...';
+                try {
+                    await db.ref('support_tickets/' + user.uid).push().set({
+                        uid: user.uid, userEmail: user.email || '', subject, message,
+                        status: 'open', adminReply: '',
+                        timestamp: firebase.database.ServerValue.TIMESTAMP
+                    });
+                    document.getElementById('support_message').value = '';
+                    statusEl.textContent = 'Ticket submitted successfully.';
+                } catch (err) { statusEl.textContent = 'Could not submit ticket: ' + err.message; }
+                finally { submitBtn.disabled = false; }
+            });
+        }
+
+        if (!supportSettingsListenerActive) {
+            supportSettingsListenerActive = true;
+            db.ref('admin_controls/customer_support').on('value', snap => {
+                const settings = snap.val() || {};
+                const textEl = document.getElementById('support_contact_text');
+                if (textEl) textEl.textContent = settings.contactText || 'Need help with your account or a transaction? Contact our support team.';
+                if (contactBtn) {
+                    contactBtn.style.display = settings.enabled === false ? 'none' : 'block';
+                }
+            });
+        }
+
+        if (!announcementListenerActive) {
+            announcementListenerActive = true;
+            db.ref('admin_controls/announcement').on('value', snap => {
+                const data = snap.val() || {};
+                document.getElementById('announcement_title').textContent = data.title || 'No new announcement';
+                document.getElementById('announcement_message').textContent = data.message || 'Updates from the team will appear here.';
+                document.getElementById('announcement_date').textContent = data.updatedAt ? 'Updated: ' + new Date(data.updatedAt).toLocaleString() : '';
+            });
+        }
+
+        if (!mySupportTicketsListenerActive) {
+            mySupportTicketsListenerActive = true;
+            db.ref('support_tickets/' + user.uid).orderByChild('timestamp').limitToLast(20).on('value', snap => {
+                const wrap = document.getElementById('my_support_tickets');
+                if (!wrap) return;
+                wrap.innerHTML = '';
+                if (!snap.exists()) { wrap.innerHTML = '<p class="support-muted">No support tickets yet.</p>'; return; }
+                const tickets = [];
+                snap.forEach(child => tickets.push({id:child.key, ...child.val()}));
+                tickets.reverse().forEach(ticket => {
+                    const item = document.createElement('div');
+                    item.className = 'support-ticket';
+                    const date = ticket.timestamp ? new Date(ticket.timestamp).toLocaleString() : 'Just now';
+                    item.innerHTML = `<strong>${safeSupportText(ticket.subject || 'Support request')}</strong>
+                        <span class="support-status">${safeSupportText(ticket.status || 'open')}</span>
+                        <p class="support-muted">${safeSupportText(ticket.message || '')}</p>
+                        ${ticket.adminReply ? `<p><strong>Support reply:</strong> ${safeSupportText(ticket.adminReply)}</p>` : ''}
+                        <small>${safeSupportText(date)}</small>`;
+                    wrap.appendChild(item);
+                });
+            });
+        }
+
+        if (!myRequestStatusListenersActive) {
+            myRequestStatusListenersActive = true;
+            const requestWrap = document.getElementById('my_request_status');
+            const requestRefs = [
+                {path:'deposit_requests/' + user.uid, label:'Deposit'},
+                {path:'withdraw_requests/' + user.uid, label:'Withdrawal'}
+            ];
+            let snapshots = {Deposit:[], Withdrawal:[]};
+            const renderRequests = () => {
+                if (!requestWrap) return;
+                const all = [...snapshots.Deposit, ...snapshots.Withdrawal].sort((x,y)=>(y.timestamp||0)-(x.timestamp||0));
+                if (!all.length) { requestWrap.innerHTML = '<p class="support-muted">No deposit or withdrawal requests found.</p>'; return; }
+                requestWrap.innerHTML = '<div class="support-table-wrap"><table><thead><tr><th>Type</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>' +
+                    all.map(x=>`<tr><td>${safeSupportText(x.type)}</td><td>₹${Number(x.amount||0).toFixed(2)}</td><td>${safeSupportText(x.status||'pending')}</td><td>${safeSupportText(x.timestamp?new Date(x.timestamp).toLocaleDateString():'—')}</td></tr>`).join('') +
+                    '</tbody></table></div>';
+            };
+            requestRefs.forEach(ref => db.ref(ref.path).on('value', snap => {
+                const rows=[]; snap.forEach(child => rows.push({type:ref.label,...child.val()}));
+                snapshots[ref.label]=rows; renderRequests();
+            }));
+        }
+    }
+
     function detachFirebaseListeners() {
         if (currentUserUid) { db.ref('users/' + currentUserUid).off(); balanceListenerActive = false; transactionListenerActive = false; my_ct_historyListenerActive = false; }
         if (leaderboardListenerActive) { db.ref('users').off(); leaderboardListenerActive = false; }
         if (promotionListenerActive) { db.ref('admin_controls/promotions').off(); promotionListenerActive = false; }
+        if (supportSettingsListenerActive) { db.ref('admin_controls/customer_support').off(); supportSettingsListenerActive = false; }
+        if (announcementListenerActive) { db.ref('admin_controls/announcement').off(); announcementListenerActive = false; }
+        if (currentUserUid && mySupportTicketsListenerActive) { db.ref('support_tickets/' + currentUserUid).off(); mySupportTicketsListenerActive = false; }
+        if (myRequestStatusListenersActive && currentUserUid) { db.ref('deposit_requests/' + currentUserUid).off(); db.ref('withdraw_requests/' + currentUserUid).off(); myRequestStatusListenersActive = false; }
         if (ct_historyListenerActive) { db.ref('ct_game_history').off(); ct_historyListenerActive = false; }
         if (allBetsListenerActive) { db.ref('all_ct_bets').off(); allBetsListenerActive = false; }
         currentUserUid = null;
@@ -1086,6 +1332,13 @@
         const navLink = document.querySelector(`.nav-link[data-page="${pageId}"]`);
         pageTitleEl.textContent = (pageId === "home-page") ? "ULTRA WIN 999" : (navLink ? navLink.textContent.trim().substring(1).trim() : "ULTRA WIN 999");
 
+        const playablePages = ["color-trading-page","mines-game-page","hotline-page","balloon-page","keno-page"];
+        if (playablePages.includes(pageId) && !currentHasDeposited) {
+            alert("Game खेलने के लिए पहले कम से कम एक Deposit करवाएं और Admin approval का इंतज़ार करें।");
+            const wallet = document.getElementById("wallet-page");
+            if (wallet) { document.querySelectorAll(".page").forEach(p => p.classList.remove("active")); wallet.classList.add("active"); pageTitleEl.textContent = "My Wallet"; }
+            return;
+        }
         switch (pageId) {
             case "color-trading-page": startColorTradingGame(); break;
             case "mines-game-page": startMinesGame(); break;
@@ -1096,6 +1349,17 @@
         }
     }
 
+    document.addEventListener('DOMContentLoaded', () => {
+        const copyReferral = document.getElementById('copy-referral-code');
+        if (copyReferral) copyReferral.addEventListener('click', async () => {
+            const value = document.getElementById('my-referral-code')?.value || '';
+            if (!value || value === 'Loading...') return;
+            try { await navigator.clipboard.writeText(value); copyReferral.textContent = 'Copied!'; }
+            catch (_) { alert('Referral code: ' + value); }
+            setTimeout(() => copyReferral.textContent = 'Copy Referral Code', 1600);
+        });
+    });
+
     auth.onAuthStateChanged(user => {
         const loaderOverlay = document.getElementById('loader-overlay');
         if (loaderOverlay) { loaderOverlay.style.opacity = '0'; setTimeout(() => { loaderOverlay.style.display = 'none'; }, 500); }
@@ -1103,6 +1367,7 @@
         if (user) {
             authContainer.style.display = 'none'; mainWrapper.style.display = 'flex';
             initializeUserData(user.uid);
+            initializeAccountSupport(user);
             initializeDepositDialog(); initializeWithdrawDialog(); initializeCtConfirmDialog(); initializeCtHowToPlayDialog(); initializePromotionBanner();
             const sidebarHeader = document.querySelector('.sidebar-header h2');
             if (sidebarHeader) { sidebarHeader.innerHTML = `ULTRA WIN 999<br><small style="font-size: 0.55em; font-family:Inter,sans-serif; color: var(--text-secondary);">${user.email}</small>`; }
@@ -1114,7 +1379,22 @@
     });
     document.getElementById('show-signup').addEventListener('click', (e) => { e.preventDefault(); playSound('click'); document.getElementById('login-form').style.display = 'none'; document.getElementById('signup-form').style.display = 'block'; });
     document.getElementById('show-login').addEventListener('click', (e) => { e.preventDefault(); playSound('click'); document.getElementById('signup-form').style.display = 'none'; document.getElementById('login-form').style.display = 'block'; });
-    document.getElementById('signup-btn').addEventListener('click', (e) => { e.preventDefault(); const email = document.getElementById('signup-email').value; const password = document.getElementById('signup-password').value; const errorEl = document.getElementById('signup-error'); errorEl.style.display = 'none'; auth.createUserWithEmailAndPassword(email, password).catch((error) => { errorEl.textContent = error.message; errorEl.style.display = 'block'; }); });
+    document.getElementById('signup-btn').addEventListener('click', (e) => { e.preventDefault(); const email = document.getElementById('signup-email').value; const password = document.getElementById('signup-password').value; const errorEl = document.getElementById('signup-error'); errorEl.style.display = 'none'; auth.createUserWithEmailAndPassword(email, password).then(async credential => {
+            const uid = credential.user.uid;
+            const enteredCode = (document.getElementById('signup-referral')?.value || '').trim().toUpperCase();
+            let referrerUid = null;
+            if (enteredCode) {
+                const match = await db.ref('users').orderByChild('referralCode').equalTo(enteredCode).once('value');
+                if (match.exists()) {
+                    const candidate = Object.keys(match.val())[0];
+                    if (candidate !== uid) referrerUid = candidate;
+                }
+            }
+            const code = ('UW' + uid.replace(/[^a-z0-9]/gi,'').slice(-8)).toUpperCase();
+            const profile = { balance: 58, welcomeBonus: true, email, referralCode: code, referredBy: referrerUid, hasDeposited: false, createdAt: firebase.database.ServerValue.TIMESTAMP };
+            await db.ref('users/' + uid).set(profile);
+            await db.ref('users/' + uid + '/transactions').push({ description: 'Welcome Signup Bonus', amount: 58, date: new Date().toLocaleTimeString(), timestamp: firebase.database.ServerValue.TIMESTAMP });
+        }).catch((error) => { errorEl.textContent = error.message; errorEl.style.display = 'block'; }); });
     document.getElementById('login-btn').addEventListener('click', (e) => { e.preventDefault(); const email = document.getElementById('login-email').value; const password = document.getElementById('login-password').value; const errorEl = document.getElementById('login-error'); errorEl.style.display = 'none'; auth.signInWithEmailAndPassword(email, password).catch((error) => { errorEl.textContent = error.message; errorEl.style.display = 'block'; }); });
     document.getElementById('logout-link').addEventListener('click', (e) => { e.preventDefault(); auth.signOut(); });
     function initializeDepositDialog(){const e=document.getElementById("deposit-btn"),t=document.getElementById("deposit-dialog-overlay"),n=document.getElementById("close-deposit-dialog"),o=document.getElementById("copy-upi-btn"),d=document.getElementById("upi-id-text"),i=document.querySelectorAll("#deposit-dialog-overlay .btn-amount"),l=document.getElementById("deposit-amount"),r=document.getElementById("deposit-utr"),a=document.getElementById("submit-deposit-btn");function s(){t.classList.add("show")}function c(){t.classList.remove("show"),l.value="",r.value=""}e.addEventListener("click",s),n.addEventListener("click",c),t.addEventListener("click",e=>{e.target===t&&c()}),o.addEventListener("click",()=>{navigator.clipboard.writeText(d.textContent).then(()=>{o.textContent="Copied!",setTimeout(()=>{o.textContent="Copy"},2e3)})}),i.forEach(e=>{e.addEventListener("click",()=>{l.value=e.textContent.replace("₹","")})}),a.addEventListener("click",()=>{const e=parseFloat(l.value),t=r.value.trim();(isNaN(e)||e<100?alert("Minimum deposit amount is ₹100."):t&&12<=t.length?currentUserUid?db.ref("deposit_requests/"+currentUserUid).push().set({amount:e,utr:t,status:"pending",timestamp:firebase.database.ServerValue.TIMESTAMP,userEmail:auth.currentUser.email}).then(()=>{alert("Deposit request submitted!"),c()}).catch(e=>{alert("Error submitting request: "+e.message)}):alert("You must be logged in."):alert("Please enter a valid 12-digit UTR/Transaction ID."))})}
