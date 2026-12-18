@@ -904,7 +904,7 @@
         <div id="balloon-page" class="page">
             <div class="game-header-balance"><span>Balance:</span><strong class="game-balance-value">₹0.00</strong></div>
             <h3 style="color:var(--gold-light); text-align:center; margin-bottom:4px;">🎈 Balloon</h3>
-            <p style="color: var(--text-secondary); text-align:center; margin-top:0; font-size:0.88em;">Place a bet and cash out before the balloon pops!</p>
+            <p style="color: var(--text-secondary); text-align:center; margin-top:0; font-size:0.88em;">Automatic mode: balloon pops randomly between 2.00x and 3.00x. Cash out before it pops.</p>
             <div class="balloon-display">
                 <div class="balloon-container" id="balloon_icon">🎈</div>
                 <div class="balloon-multiplier" id="balloon_multiplier">1.00x</div>
@@ -1090,6 +1090,17 @@
             const date = new Date();
             const formattedDate = `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
             userRef.child('transactions').push({ description, amount, date: formattedDate, timestamp: firebase.database.ServerValue.TIMESTAMP });
+            // Central admin report: every successful debit whose description identifies a bet.
+            if (amount < 0 && /bet/i.test(description)) {
+                db.ref('all_game_bets').push({
+                    userId: currentUserUid,
+                    email: (auth.currentUser && auth.currentUser.email) || '',
+                    game: String(description).split(/\s+/)[0],
+                    selection: description,
+                    amount: Math.abs(amount),
+                    timestamp: firebase.database.ServerValue.TIMESTAMP
+                }).catch(err => console.error('Bet report save failed:', err));
+            }
         }
         return { committed, newBalance: snapshot.val() };
     }
@@ -1516,6 +1527,16 @@
         const actionBtn = document.getElementById('balloon_action_btn'); const betAmountInput = document.getElementById('balloon_bet_amount');
         const multiplierEl = document.getElementById('balloon_multiplier'); const statusEl = document.getElementById('balloon_status');
         const iconEl = document.getElementById('balloon_icon'); let gameActive = false, multiplier = 1.00;
+        const MAX_MULTIPLIER = 2.00;
+        // Uniform random crash point in 1.01x–2.00x (100 possible cent values).
+        const getRandomPopMultiplier = () => {
+            const bytes = new Uint32Array(1);
+            if (window.crypto && window.crypto.getRandomValues) {
+                window.crypto.getRandomValues(bytes);
+                return (101 + (bytes[0] % 100)) / 100;
+            }
+            return (101 + Math.floor(Math.random() * 100)) / 100;
+        };
         const resetGame = () => { gameActive = false; stopAllGames(); multiplier = 1.00; multiplierEl.textContent = '1.00x'; multiplierEl.style.color = '#4ade80'; statusEl.textContent = 'Place your bet to start'; actionBtn.textContent = 'Bet'; actionBtn.className = 'btn btn-green'; actionBtn.disabled = false; betAmountInput.disabled = false; iconEl.classList.remove('rising'); iconEl.textContent = '🎈'; };
         if (actionBtn.dataset.listener) return; actionBtn.dataset.listener = true;
         actionBtn.addEventListener('click', async () => {
@@ -1525,18 +1546,36 @@
                 if (betAmount > currentBalance) { alert('Insufficient balance.'); return; }
                 const { committed } = await updateBalance(-betAmount, 'Balloon Bet'); if (!committed) { alert('Bet failed.'); return; }
                 playSound('bet'); playSound('inflateLoop'); gameActive = true; betAmountInput.disabled = true;
-                actionBtn.textContent = 'Cashout at 1.00x'; actionBtn.className = 'btn btn-primary'; statusEl.textContent = 'Balloon is rising...'; iconEl.classList.add('rising');
-                const adminResultRef = db.ref('admin_controls/balloon/next_pop_multiplier'); const adminSnapshot = await adminResultRef.once('value'); let popMultiplier = 0;
-                if (adminSnapshot.exists()) { popMultiplier = parseFloat(adminSnapshot.val()); adminResultRef.remove(); } else { popMultiplier = 1 + Math.random() * 10; }
+                actionBtn.textContent = 'Cashout at 1.00x'; actionBtn.className = 'btn btn-primary'; statusEl.textContent = 'Balloon is rising... (Maximum 2.00x)'; iconEl.classList.add('rising');
+                const popMultiplier = getRandomPopMultiplier();
                 const gameInterval = setInterval(() => {
-                    if (!gameActive) return; multiplier += 0.01 + (multiplier / 50);
-                    multiplierEl.textContent = `${multiplier.toFixed(2)}x`; actionBtn.textContent = `Cashout at ${multiplier.toFixed(2)}x`;
-                    if (multiplier >= popMultiplier) { stopSound('inflateLoop'); playSound('pop'); stopAllGames(); gameActive = false; statusEl.textContent = `POPPED at ${multiplier.toFixed(2)}x!`; multiplierEl.style.color = '#f87171'; actionBtn.disabled = true; iconEl.classList.remove('rising'); iconEl.textContent = '💥'; showGenericDialog(false, 'Popped!', 'You Lost', `-₹${betAmount.toFixed(2)}`); setTimeout(resetGame, 2000); }
+                    if (!gameActive) return;
+                    const nextMultiplier = Math.min(MAX_MULTIPLIER, multiplier + 0.01 + (multiplier / 50));
+                    multiplier = Math.min(nextMultiplier, popMultiplier);
+                    multiplierEl.textContent = `${multiplier.toFixed(2)}x`;
+                    actionBtn.textContent = `Cashout at ${multiplier.toFixed(2)}x`;
+                    if (multiplier >= popMultiplier || multiplier >= MAX_MULTIPLIER) {
+                        stopSound('inflateLoop'); playSound('pop'); stopAllGames(); gameActive = false;
+                        statusEl.textContent = `POPPED at ${multiplier.toFixed(2)}x!`;
+                        multiplierEl.style.color = '#f87171'; actionBtn.disabled = true;
+                        iconEl.classList.remove('rising'); iconEl.textContent = '💥';
+                        showGenericDialog(false, 'Popped!', 'You Lost', `-₹${betAmount.toFixed(2)}`);
+                        setTimeout(resetGame, 2000);
+                    }
                 }, 100); activeGameIntervals.push(gameInterval);
-            } else { stopSound('inflateLoop'); playSound('cashout'); stopAllGames(); gameActive = false; const betAmount = parseFloat(betAmountInput.value); const winnings = betAmount * multiplier; await updateBalance(winnings, 'Balloon Win'); showGenericDialog(true, 'Cashed Out!', 'You Won', `+₹${(winnings - betAmount).toFixed(2)}`); resetGame(); }
+            } else {
+                stopSound('inflateLoop'); playSound('cashout'); stopAllGames(); gameActive = false;
+                const betAmount = parseFloat(betAmountInput.value);
+                const safeMultiplier = Math.min(multiplier, MAX_MULTIPLIER);
+                const winnings = betAmount * safeMultiplier;
+                await updateBalance(winnings, 'Balloon Win');
+                showGenericDialog(true, 'Cashed Out!', 'You Won', `+₹${(winnings - betAmount).toFixed(2)}`);
+                resetGame();
+            }
         });
         resetGame();
     }
+
 
     function startKenoGame() {
         const grid = document.getElementById('keno_grid'); const infoEl = document.getElementById('keno_info');
